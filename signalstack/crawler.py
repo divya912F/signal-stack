@@ -93,76 +93,62 @@ def crawl_source(source: dict, run_id: int, dup: _DupIndex, lookback_days: int) 
     new, seen, http, err = 0, 0, None, ""
     cap = settings.max_items_per_source
     try:
-        if kind == "reddit":
+        fetch_url = url
+        if kind == "hn":
+            fetch_url = search.hn_search_url(source["query"] or "", int(since.timestamp()))
+        elif kind == "stackexchange":
             meta = (db.jload(source["probe_json"], {}) or {}).get("meta", {})
-            r = search.reddit_get(search.reddit_search_path(meta.get("subreddit", ""), source["query"] or ""))
-            http, err = r.status, r.error
-            if r.ok:
-                for ch in json.loads(r.text).get("data", {}).get("children", [])[:cap]:
-                    p = ch["data"]
-                    pub = extract.to_iso(datetime.fromtimestamp(p.get("created_utc", 0), timezone.utc))
+            fetch_url = search.stackexchange_url(meta.get("site", ""), source["query"] or "", int(since.timestamp()))
+        r = fetch.fetch(fetch_url, kind=search.fetch_kind_for(fetch_url))
+        http, err = r.status, r.error
+        if r.ok:
+            if kind in ("rss", "news") or (kind == "web" and extract.looks_like_feed(r.text, r.content_type)):
+                for it in extract.parse_feed(r.text)[:cap]:
                     seen += 1
-                    if _in_window(pub, since) and _store(source, run_id, dup, url="https://www.reddit.com" + p.get("permalink", ""),
-                                                         title=p.get("title", ""), text=(p.get("title", "") + "\n\n" + (p.get("selftext") or ""))[:8000],
-                                                         published=pub, publisher=f"r/{p.get('subreddit', '')}"):
+                    if not it.url or not _in_window(it.published, since):
+                        continue
+                    pub_dom = fetch.domain_of(it.publisher_url) if it.publisher_url else _pub_domain(it.url)
+                    if _store(source, run_id, dup, url=it.url, title=it.title, text=(it.title + "\n" + it.summary).strip(),
+                              published=it.published, publisher=it.publisher or fetch.domain_of(it.url),
+                              publisher_domain=pub_dom):
                         new += 1
-        else:
-            fetch_url = url
-            if kind == "hn":
-                fetch_url = search.hn_search_url(source["query"] or "", int(since.timestamp()))
             elif kind == "stackexchange":
-                meta = (db.jload(source["probe_json"], {}) or {}).get("meta", {})
-                fetch_url = search.stackexchange_url(meta.get("site", ""), source["query"] or "", int(since.timestamp()))
-            r = fetch.fetch(fetch_url, kind=search.fetch_kind_for(fetch_url))
-            http, err = r.status, r.error
-            if r.ok:
-                if kind in ("rss", "news") or (kind == "web" and extract.looks_like_feed(r.text, r.content_type)):
-                    for it in extract.parse_feed(r.text)[:cap]:
-                        seen += 1
-                        if not it.url or not _in_window(it.published, since):
-                            continue
-                        pub_dom = fetch.domain_of(it.publisher_url) if it.publisher_url else _pub_domain(it.url)
-                        if _store(source, run_id, dup, url=it.url, title=it.title, text=(it.title + "\n" + it.summary).strip(),
-                                  published=it.published, publisher=it.publisher or fetch.domain_of(it.url),
-                                  publisher_domain=pub_dom):
-                            new += 1
-                elif kind == "stackexchange":
-                    for q in json.loads(r.text).get("items", [])[:cap]:
-                        seen += 1
-                        title = extract.html_to_text(q.get("title", ""))
-                        body = extract.html_to_text(q.get("body", ""))
-                        pub = extract.to_iso(datetime.fromtimestamp(q.get("creation_date", 0), timezone.utc))
-                        if _in_window(pub, since) and _store(source, run_id, dup, url=q.get("link", ""), title=title,
-                                                             text=(title + "\n" + body)[:8000], published=pub,
-                                                             publisher=fetch.domain_of(q.get("link", ""))):
-                            new += 1
-                elif kind == "hn":
-                    for h in json.loads(r.text).get("hits", [])[:cap]:
-                        seen += 1
-                        title = h.get("title") or h.get("story_title") or ""
-                        body = extract.html_to_text(h.get("comment_text") or h.get("story_text") or "")
-                        if _store(source, run_id, dup, url=f"https://news.ycombinator.com/item?id={h.get('objectID')}",
-                                  title=title if h.get("title") else f"Comment on: {title}", text=(title + "\n" + body)[:8000],
-                                  published=extract.to_iso(h.get("created_at")), publisher="Hacker News"):
-                            new += 1
-                elif kind == "appstore":
-                    entries = [e for e in json.loads(r.text).get("feed", {}).get("entry", []) if "im:rating" in e]
-                    for e in entries[:cap]:
-                        seen += 1
-                        pub = extract.to_iso(e.get("updated", {}).get("label"))
-                        if not _in_window(pub, since):
-                            continue
-                        rating = e.get("im:rating", {}).get("label", "?")
-                        title = e.get("title", {}).get("label", "")
-                        body = e.get("content", {}).get("label", "")
-                        rurl = f"{url}#review-{e.get('id', {}).get('label', '')}"
-                        if _store(source, run_id, dup, url=rurl, title=f"[{rating}★ review] {title}",
-                                  text=f"{title}\n{body}\nRating: {rating}/5", published=pub,
-                                  publisher="App Store review", hash_key=rurl):
-                            new += 1
-                else:
-                    n, s = _crawl_web(source, r, run_id, dup, since)
-                    new, seen = n, s
+                for q in json.loads(r.text).get("items", [])[:cap]:
+                    seen += 1
+                    title = extract.html_to_text(q.get("title", ""))
+                    body = extract.html_to_text(q.get("body", ""))
+                    pub = extract.to_iso(datetime.fromtimestamp(q.get("creation_date", 0), timezone.utc))
+                    if _in_window(pub, since) and _store(source, run_id, dup, url=q.get("link", ""), title=title,
+                                                         text=(title + "\n" + body)[:8000], published=pub,
+                                                         publisher=fetch.domain_of(q.get("link", ""))):
+                        new += 1
+            elif kind == "hn":
+                for h in json.loads(r.text).get("hits", [])[:cap]:
+                    seen += 1
+                    title = h.get("title") or h.get("story_title") or ""
+                    body = extract.html_to_text(h.get("comment_text") or h.get("story_text") or "")
+                    if _store(source, run_id, dup, url=f"https://news.ycombinator.com/item?id={h.get('objectID')}",
+                              title=title if h.get("title") else f"Comment on: {title}", text=(title + "\n" + body)[:8000],
+                              published=extract.to_iso(h.get("created_at")), publisher="Hacker News"):
+                        new += 1
+            elif kind == "appstore":
+                entries = [e for e in json.loads(r.text).get("feed", {}).get("entry", []) if "im:rating" in e]
+                for e in entries[:cap]:
+                    seen += 1
+                    pub = extract.to_iso(e.get("updated", {}).get("label"))
+                    if not _in_window(pub, since):
+                        continue
+                    rating = e.get("im:rating", {}).get("label", "?")
+                    title = e.get("title", {}).get("label", "")
+                    body = e.get("content", {}).get("label", "")
+                    rurl = f"{url}#review-{e.get('id', {}).get('label', '')}"
+                    if _store(source, run_id, dup, url=rurl, title=f"[{rating}★ review] {title}",
+                              text=f"{title}\n{body}\nRating: {rating}/5", published=pub,
+                              publisher="App Store review", hash_key=rurl):
+                        new += 1
+            else:
+                n, s = _crawl_web(source, r, run_id, dup, since)
+                new, seen = n, s
     except Exception as e:
         err = f"{type(e).__name__}: {str(e)[:200]}"
     ok = not err
@@ -223,7 +209,8 @@ def crawl_company(company_id: int, run: Run, lookback_days: int | None = None) -
     from .profile import get_company
     c = get_company(company_id)
     lookback = lookback_days or int(c["settings"].get("lookback_days") or settings.initial_lookback_days)
-    sources = db.q("SELECT * FROM sources WHERE company_id=? AND status='approved' AND kind!='upload'", [company_id])
+    sources = db.q("SELECT * FROM sources WHERE company_id=? AND status='approved' AND kind NOT IN ('upload','reddit')",
+                   [company_id])
     if not sources:
         run.warn("No approved sources to crawl — approve sources in the Source Manager first")
         return {"sources": 0, "new_records": 0}

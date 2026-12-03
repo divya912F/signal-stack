@@ -129,12 +129,14 @@ def test_full_flow_stack_crawl_analysis_brief(env):
     cid = _setup_company()
     run, res = pipeline.start("discovery", cid, True, background=False)
     assert res["status"] in ("success", "partial")
+    assert "Reddit" not in db.q1("SELECT log FROM runs WHERE id=?", [run.id])["log"]
     comps = db.q("SELECT * FROM competitors WHERE company_id=?", [cid])
     names = {c["name"] for c in comps}
     assert "RivalOne" in names, names
     assert "Unreal Corp" not in names, "unreachable, unverifiable suggestions are dropped"
     assert "Listicle" not in names
     srcs = db.q("SELECT * FROM sources WHERE company_id=?", [cid])
+    assert not any(s["kind"] == "reddit" for s in srcs)
     assert all(s["reason"] for s in srcs if s["status"] == "approved")
     cats = {s["category"] for s in srcs if s["status"] == "approved"}
     assert cats == {"customers", "competitors", "market", "internal"}

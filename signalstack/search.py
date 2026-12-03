@@ -4,13 +4,11 @@
   A Brave Search API key is also accepted but Brave is a PAID service and is not needed. Without any web search,
   discovery falls back to model-suggested candidates that are *verified by fetching them live*.
 * News: Google News RSS search feeds, GDELT DOC 2.0 API (free, open) or Bing News RSS — chosen per robots.txt.
-* Hacker News: official Algolia API. Reddit: official OAuth API (free app credentials) — reddit.com's robots.txt
-  disallows generic crawling, so we never scrape it.
+* Hacker News: official Algolia API.
 * Apple App Store customer-review RSS feeds.
 """
 from __future__ import annotations
 
-import base64
 import json
 import logging
 import os
@@ -160,8 +158,8 @@ def _news_feed_url(provider: str, query: str, country: str, days: int) -> str:
 
 
 def fetch_kind_for(url: str) -> str:
-    """GDELT / Algolia / Reddit OAuth / iTunes RSS are documented APIs; everything else is a page (robots)."""
-    api_hosts = ("api.gdeltproject.org", "hn.algolia.com", "oauth.reddit.com", "itunes.apple.com", "api.stackexchange.com")
+    """GDELT / Algolia / iTunes RSS / Stack Exchange are documented APIs; everything else is a page (robots)."""
+    api_hosts = ("api.gdeltproject.org", "hn.algolia.com", "itunes.apple.com", "api.stackexchange.com")
     return "api" if any(h in url for h in api_hosts) else "page"
 
 
@@ -178,43 +176,6 @@ def hn_search_url(query: str, since_ts: int | None = None) -> str:
     if since_ts:
         url += f"&numericFilters=created_at_i>{since_ts}"
     return url
-
-
-# --- Reddit (official OAuth API, application-only) ------------------------------------------------------
-_reddit_token: dict = {}
-
-
-def reddit_enabled() -> bool:
-    return bool(settings.reddit_client_id and settings.reddit_client_secret)
-
-
-def reddit_token() -> str | None:
-    if not reddit_enabled():
-        return None
-    if _reddit_token.get("exp", 0) > time.time() + 60:
-        return _reddit_token["tok"]
-    import requests
-    auth = base64.b64encode(f"{settings.reddit_client_id}:{settings.reddit_client_secret}".encode()).decode()
-    try:
-        r = requests.post("https://www.reddit.com/api/v1/access_token", data={"grant_type": "client_credentials"},
-                          headers={"Authorization": f"Basic {auth}", "User-Agent": settings.user_agent}, timeout=20)
-        data = r.json()
-        _reddit_token.update(tok=data["access_token"], exp=time.time() + int(data.get("expires_in", 3600)))
-        return _reddit_token["tok"]
-    except Exception as e:
-        log.warning("reddit auth failed: %s", e)
-        return None
-
-
-def reddit_get(path: str) -> fetch.FetchResult:
-    tok = reddit_token()
-    if not tok:
-        return fetch.FetchResult(url=path, error="Reddit API credentials not configured")
-    return fetch.fetch("https://oauth.reddit.com" + path, kind="api", headers={"Authorization": f"bearer {tok}"})
-
-
-def reddit_search_path(subreddit: str, query: str) -> str:
-    return f"/r/{subreddit}/search?q={quote_plus(query)}&restrict_sr=1&sort=new&t=month&limit=50&raw_json=1"
 
 
 # --- App Store reviews -------------------------------------------------------------------------------------

@@ -65,8 +65,6 @@ class Settings:
     brave_api_key: str = field(default_factory=lambda: os.getenv("BRAVE_API_KEY", ""))
     searxng_url: str = field(default_factory=lambda: os.getenv("SEARXNG_URL", ""))
     use_ddgs: bool = field(default_factory=lambda: _bool("USE_DDGS", True))
-    reddit_client_id: str = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_ID", ""))
-    reddit_client_secret: str = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_SECRET", ""))
     news_hl: str = field(default_factory=lambda: os.getenv("NEWS_LANGUAGE", "en"))
 
     # Crawling

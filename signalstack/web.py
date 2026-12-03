@@ -99,7 +99,7 @@ def inject():
     from . import __version__
     return {"app_version": __version__, "failed_runs": failed, "PROFILE_FIELDS": profile.PROFILE_FIELDS, "now_iso": db.now_iso(),
             "llm_providers": llm.available_providers(), "search_providers": search.web_search_providers(),
-            "reddit_enabled": search.reddit_enabled(), "sched_heartbeat": scheduler.heartbeat()}
+            "sched_heartbeat": scheduler.heartbeat()}
 
 
 def company_counts(cid: int) -> dict:

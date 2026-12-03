@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS sources (
     competitor_id INTEGER REFERENCES competitors(id) ON DELETE SET NULL,
     name TEXT NOT NULL,
     url TEXT NOT NULL,
-    kind TEXT NOT NULL,                              -- rss|google_news|web|hn|reddit|appstore|upload
+    kind TEXT NOT NULL,                              -- rss|google_news|web|hn|appstore|upload
     query TEXT,
     reason TEXT,
     specific_score REAL,

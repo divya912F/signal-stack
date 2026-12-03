@@ -17,7 +17,6 @@
     Version {{ app_version }}<br>
     LLM: {{ llm_providers|join(', ') or 'not configured' }}<br>
     Web search: {{ search_providers|join(', ') or 'none' }}<br>
-    Reddit API: {{ 'on' if reddit_enabled else 'off' }}<br>
     Scheduler: {% if sched_heartbeat %}tick {{ sched_heartbeat|ago }}{% else %}not running{% endif %}
   </div>
 </aside>

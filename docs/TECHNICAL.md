@@ -63,11 +63,10 @@ pain phrases, candidate communities, regulatory and industry topics, and authori
   discovers: a news-search feed with a disambiguated query, a homepage change monitor, its blog or news RSS
   (`<link rel=alternate>`), its pricing page, its careers page (hiring signals) and App Store reviews when the
   homepage links an app.
-* **Customers.** The system focuses on where customers discuss the *problem*, not mentions of the company: Reddit
-  communities (through the **official OAuth API**, since reddit.com's robots.txt disallows crawling), Hacker News
-  (official Algolia API) for technical audiences, **Stack Exchange** sites where customers ask questions (official
-  API, no key needed for low volume), forums found by search, news about the customer problem, and App Store reviews
-  of the company's own app.
+* **Customers.** The system focuses on where customers discuss the *problem*, not mentions of the company: Hacker
+  News (official Algolia API) for technical audiences, **Stack Exchange** sites where customers ask questions
+  (official API, no key needed for low volume), forums found by search, news about the customer problem, and App Store
+  reviews of the company's own app.
 * **Market.** There are 5–8 specific regulatory, industry, economic, technology or market topics (news-search feeds),
   plus official regulators, agencies, industry bodies and trade publications whose pages are probed for feeds or
   article listings.
@@ -86,10 +85,10 @@ through the same probe and evaluation.
 * **Politeness:** robots.txt is checked for every page (RFC 9309: a 4xx means allowed; a 5xx or no response means
   disallowed) and Crawl-delay is honoured. There is a default delay of ≥2 s per host with one request at a time per
   host, plus published per-API delays (GDELT 5.5 s, for example). The crawler sends a descriptive User-Agent, caps
-  size (3 MB) and time, never sends cookies and never bypasses logins. Documented APIs (GDELT, HN Algolia, Reddit
-  OAuth, iTunes RSS) are used under their own terms.
+  size (3 MB) and time, never sends cookies and never bypasses logins. Documented APIs (GDELT, HN Algolia, iTunes RSS
+  and Stack Exchange) are used under their own terms.
 * **Source types:** RSS/Atom (parsed with lxml, so no extra dependency), news-search feeds (Google News RSS when its
-  robots.txt allows, otherwise GDELT DOC 2.0), web pages, HN, Reddit and App Store reviews.
+  robots.txt allows, otherwise GDELT DOC 2.0), web pages, HN, Stack Exchange and App Store reviews.
 * **New vs changed:** on the first visit only items inside the lookback window are kept (30 days by default), and
   undated backfill is not taken. Later visits collect items published since the last check. Listing pages are diffed
   for new article links, and each new article is fetched for its text and date. Monitored pages (pricing, careers,
@@ -214,8 +213,6 @@ matched*.
   still recorded.
 * Without a web-search provider, discovery depends on founder answers and model suggestions, which are always
   verified live, so coverage is narrower.
-* Reddit needs free API credentials. Sites that disallow crawling, such as most review platforms, are reported as
-  blocked and not crawled.
 * The dashboard has no user accounts. Set basic auth before exposing it publicly. Cross-site form posts are refused.
 * SQLite plus one process suits a single team. Moving to Postgres and a job queue would be the next step for
   multi-tenant scale.

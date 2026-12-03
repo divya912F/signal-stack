@@ -97,7 +97,7 @@ _host_last: dict[str, float] = {}
 _global_lock = threading.Lock()
 
 # documented rate limits of free APIs (seconds between requests)
-HOST_MIN_DELAY = {"api.gdeltproject.org": 5.5, "oauth.reddit.com": 1.0, "hn.algolia.com": 1.0, "itunes.apple.com": 3.0,
+HOST_MIN_DELAY = {"api.gdeltproject.org": 5.5, "hn.algolia.com": 1.0, "itunes.apple.com": 3.0,
                   "api.stackexchange.com": 1.0}
 
 _RETRY_WAIT = 8.0   # seconds to wait before retrying a 429/503 once (GDELT asks for >=5 s between requests)

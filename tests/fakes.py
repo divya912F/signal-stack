@@ -215,7 +215,7 @@ class FakeLLM:
                               "reason": f"Tracks {cat} developments affecting Indian applicants to UK universities"} for c, cat in ids]}
 
     def customer_plan(self, u):
-        return {"pain_queries": ["UK student visa delay"], "subreddits": ["Indians_StudyAbroad"], "forum_queries": [],
+        return {"pain_queries": ["UK student visa delay"], "forum_queries": [],
                 "stackexchange_sites": ["travel"],
                 "hn_relevant": False, "hn_queries": []}
 

@@ -141,6 +141,7 @@ def test_doctor_runs_without_crashing(env, capsys):
     code = cmd_doctor(None)
     out = capsys.readouterr().out
     assert "LLM providers" in out and "Stack Exchange API" in out and code in (0, 1)
+    assert "Reddit" not in out
 
 
 def test_weekly_refuses_empty_brief_without_approved_sources(env):

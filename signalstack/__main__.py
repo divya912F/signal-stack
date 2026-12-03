@@ -148,10 +148,6 @@ def cmd_doctor(_a) -> int:
     items = parse_feed(r.text) if r.ok else []
     line(bool(items), f"{prov} news search", f"{len(items)} items" if items else (r.error or "no items"))
     print("Community APIs")
-    if search.reddit_enabled():
-        line(bool(search.reddit_token()), "Reddit official API", "token obtained" if search.reddit_token() else "auth failed")
-    else:
-        print("  SKIP  Reddit API (optional) — set REDDIT_CLIENT_ID/SECRET for Reddit communities")
     r = fetch.fetch(search.hn_search_url("startup"), kind="api")
     line(r.ok, "Hacker News Algolia API", r.error or "reachable")
     r = fetch.fetch(search.stackexchange_url("travel", "visa"), kind="api")

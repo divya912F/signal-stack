@@ -38,7 +38,6 @@ python -m signalstack serve                              # http://127.0.0.1:5000
 | LLM fallback | Groq key → https://console.groq.com/keys | `GROQ_API_KEY` |
 | Fully local LLM | [Ollama](https://ollama.com) + `ollama pull llama3.1:8b`, set `LLM_PROVIDERS=ollama` | – |
 | Web search for discovery | `ddgs` (installed, no key) **or** a self-hosted SearXNG (open source) | `USE_DDGS` / `SEARXNG_URL` / `SEARXNG_URL` |
-| Reddit communities (optional) | Reddit "script" app; since Nov 2025 Reddit **manually approves** new API apps (Responsible Builder Policy), which can take days or be refused. Not needed: customer voice also comes from Stack Exchange, Hacker News, App Store reviews and forums | `REDDIT_CLIENT_ID/SECRET` |
 | JavaScript-rendered sites (optional) | `pip install playwright && playwright install chromium` (open source) | `RENDER_JS=auto` |
 | E-mail delivery (optional) | Gmail SMTP with an app password | `SMTP_*` |
 
@@ -99,7 +98,7 @@ signalstack/
   config.py      env configuration            db.py         SQLite schema + helpers
   llm.py         free-tier LLM client (JSON, retries, fallback, cache, usage log)
   fetch.py       polite fetcher (robots.txt, per-host delays, size/time caps)
-  search.py      web/news/HN/Reddit-API/App-Store discovery providers
+  search.py      web/news/HN/App-Store discovery providers
   extract.py     HTML → text/date/links, RSS/Atom parsing, feed discovery
   research.py    initial research → verified/assumed profile
   interview.py   adaptive 10-question interview + follow-ups

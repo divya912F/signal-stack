@@ -7,8 +7,7 @@ the founder's interview answers and the clearly labelled sample internal file.
 
 1. `pip install -r requirements.txt`, then `cp .env.example .env`.
 2. Add `GEMINI_API_KEY`, plus `GROQ_API_KEY` as a fallback. Keep `USE_DDGS=1` (no key needed), or point `SEARXNG_URL` at a self-hosted SearXNG.
-   Reddit credentials are optional. Reddit now approves new API apps manually, which can take days, so skip them if you are short on time.
-3. Run `python -m signalstack doctor` and fix any FAIL lines. Reddit is optional. If a Gemini model ID fails,
+3. Run `python -m signalstack doctor` and fix any FAIL lines. If a Gemini model ID fails,
    copy the current one from AI Studio into `.env`.
 4. Optional, recommended for modern sites: `pip install playwright && playwright install chromium`.
 5. Run `python -m signalstack serve` and open http://127.0.0.1:5000.

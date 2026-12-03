@@ -69,7 +69,6 @@ class CompetitorVerdicts(BaseModel):
 
 class CustomerPlan(BaseModel):
     pain_queries: list[str] = Field(description="3-6 short phrases customers would use describing their problem")
-    subreddits: list[str] = Field(default_factory=list, description="up to 6 subreddit names (no r/) where these customers talk")
     forum_queries: list[str] = Field(default_factory=list, description="2-3 web queries to find forums/communities")
     stackexchange_sites: list[str] = Field(default_factory=list, description="up to 3 Stack Exchange site API names where these customers ask questions (e.g. 'travel', 'expatriates', 'academia', 'money', 'webapps'), only if genuinely relevant")
     hn_relevant: bool = False
@@ -130,17 +129,6 @@ def probe(c: dict) -> dict:
     kind, url = c["kind"], c["url"]
     info = {"ok": False, "blocked": False, "http": None, "items": 0, "latest": None, "samples": [], "note": ""}
     try:
-        if kind == "reddit":
-            r = search.reddit_get(search.reddit_search_path(c["meta"]["subreddit"], c.get("query") or ""))
-            info["http"] = r.status
-            if r.ok:
-                posts = [p["data"] for p in json.loads(r.text).get("data", {}).get("children", [])]
-                info.update(ok=True, items=len(posts), samples=[p.get("title", "") for p in posts[:5]])
-                if posts:
-                    info["latest"] = extract.to_iso(datetime.fromtimestamp(posts[0].get("created_utc", 0), timezone.utc))
-            else:
-                info["note"] = r.error
-            return info
         r = fetch.fetch(url, kind=search.fetch_kind_for(url))
         info["http"] = r.status
         if r.blocked:
@@ -458,20 +446,9 @@ def customer_candidates(company_id: int, run: Run) -> list[dict]:
 (not mentions of the company). Think about who the customer is and where they ask questions, complain and compare options.
 {profile.profile_text(company_id, 5000)}
 
-Return pain_queries in customers' own words, real subreddit names that exist and are active, web queries to find
-forums/communities, and whether Hacker News is relevant (only for tech/developer/startup audiences).""", CustomerPlan)
+Return pain_queries in customers' own words, web queries to find forums/communities, and whether Hacker News is relevant
+(only for tech/developer/startup audiences).""", CustomerPlan)
     cands: list[dict] = []
-    if search.reddit_enabled():
-        q = " OR ".join(f'"{p}"' if " " in p else p for p in plan.pain_queries[:4])
-        for sub in plan.subreddits[:6]:
-            sub = sub.strip().removeprefix("r/").strip("/ ")
-            if re.fullmatch(r"[A-Za-z0-9_]{2,21}", sub):
-                cands.append({"category": "customers", "name": f"r/{sub} — customer discussions", "kind": "reddit",
-                              "url": f"https://www.reddit.com/r/{sub}/", "query": q, "meta": {"subreddit": sub},
-                              "hint": f"Customers discussing: {', '.join(plan.pain_queries[:3])}"})
-    else:
-        run.warn("Reddit API credentials not set (REDDIT_CLIENT_ID/SECRET): Reddit communities skipped — reddit.com "
-                 "disallows crawling without the API")
     for site in plan.stackexchange_sites[:3]:
         site = site.strip().lower().replace(".stackexchange.com", "").replace("https://", "")
         if re.fullmatch(r"[a-z0-9.\-]{2,40}", site):
