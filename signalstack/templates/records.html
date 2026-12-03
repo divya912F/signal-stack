@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<h1>Collected Records</h1>
+<p class="sub">Everything the crawler collected (historical log), with source, link, publication and discovery dates, de-duplication and triage scores.</p>
+<div class="tabs"><a class="{{ 'on' if not cat }}" href="?">all</a>{% for x in ['customers','competitors','market','internal'] %}<a class="{{ 'on' if cat==x }}" href="?category={{ x }}">{{ x }}</a>{% endfor %}</div>
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>Published</th><th>Discovered</th><th>Record</th><th>Source</th><th>Triage (rel/sig)</th></tr>
+{% for r in recs %}<tr>
+<td class="small">{{ (r.published_at or 'n/a')[:10] }}</td><td class="small">{{ r.discovered_at[:16].replace('T',' ') }}</td>
+<td>{{ m.cat(r.category) }} <a href="{{ r.url if r.url.startswith('http') else '#' }}" target="_blank" rel="noopener">{{ r.title }}</a>
+  {% if r.kind=='changed' %}<span class="b neutral">page change</span>{% endif %}{% if r.canonical_id %}<span class="b">duplicate of #{{ r.canonical_id }}</span>{% endif %}
+  <div class="small muted">{{ r.publisher or '' }} · {{ (r.snippet or '')[:160] }}</div></td>
+<td class="small">{{ r.source_name }}</td>
+<td class="mono">{% if r.triage %}{{ r.triage.relevance }}/{{ r.triage.significance }}{% else %}–{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Nothing collected yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

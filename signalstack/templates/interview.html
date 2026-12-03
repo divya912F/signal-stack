@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="spread"><div><h1>AI Founder Interview</h1>
+<p class="sub">{{ core }} questions generated one at a time from {{ c.name }}'s research and your previous answers, plus follow-ups when an answer needs it. Skip anything confidential; edit answers any time.</p></div>
+<form method="post" action="{{ url_for('ui.interview_reset', cid=c.id) }}" onsubmit="return confirm('Delete all answers?')"><button class="btn sm danger">Reset</button></form></div>
+<div class="card row"><b>{{ st.core_asked }}/{{ core }}</b> core questions · {{ st.followups }} follow-up(s) · {{ st.answered }} answered · {{ st.skipped }} skipped
+{% if st.done %}<span class="b success right">complete</span>{% endif %}</div>
+{% if c.stage == 'created' %}<div class="card">Research must finish before the interview can be generated. <a href="{{ url_for('ui.overview', cid=c.id) }}">Back to overview</a></div>{% endif %}
+{% if err %}<div class="alert">Could not generate the next question: {{ err }}</div>{% endif %}
+
+{% for x in history if x.answer is not none or x.skipped %}
+<div class="qa {{ 'skipped' if x.skipped }}">
+  <div class="small muted">Q{{ x.seq }} · {{ topics.get(x.topic, x.topic) }}{% if x.is_followup %} · follow-up{% endif %}</div>
+  <div class="q">{{ x.question }}</div>
+  {% if x.rationale %}<div class="why">Why asked: {{ x.rationale }}</div>{% endif %}
+  {% if x.skipped %}<div class="muted">Skipped</div>{% else %}<div>{{ x.answer }}</div>{% endif %}
+  <details><summary class="small">Edit answer</summary>
+    <form method="post" action="{{ url_for('ui.interview_edit', cid=c.id, qa_id=x.id) }}"><textarea name="answer">{{ x.answer or '' }}</textarea><button class="btn sm">Update answer & profile</button></form>
+  </details>
+</div>
+{% endfor %}
+
+{% if current %}
+<div class="card" id="current" style="border-color:var(--brand)">
+  <div class="small muted">Question {{ current.seq }} · {{ topics.get(current.topic, current.topic) }}{% if current.is_followup %} · follow-up{% endif %}</div>
+  <h3 style="margin:4px 0">{{ current.question }}</h3>
+  {% if current.rationale %}<div class="why">Why I'm asking: {{ current.rationale }}</div>{% endif %}
+  <form method="post" action="{{ url_for('ui.interview_answer', cid=c.id) }}">
+    <input type="hidden" name="qa_id" value="{{ current.id }}">
+    <textarea name="answer" placeholder="Your answer…" autofocus></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn primary" name="action" value="answer">Submit answer</button>
+    <button class="btn" name="action" value="skip" formnovalidate>Skip (confidential / don't know)</button></div>
+  </form>
+</div>
+{% elif st.done %}
+<div class="card"><b>Interview complete.</b> Your answers have been folded into the <a href="{{ url_for('ui.profile_page', cid=c.id) }}">profile</a>.
+<form method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='discovery') }}" style="margin-top:10px"><input type="hidden" name="auto_approve" value="0"><button class="btn primary">Build the Signal Stack →</button></form></div>
+{% endif %}
+{% endblock %}

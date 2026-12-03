@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Run History</h1>
+<p class="sub">Every manual, scheduled and cron-triggered run with its outcome. Crawl history per source is on each source's page.</p>
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>Run</th><th>Kind</th><th>Trigger</th><th>Status</th><th>Started</th><th>Duration</th><th>Result</th></tr>
+{% for r in rows %}<tr><td><a href="{{ url_for('ui.run_view', rid=r.id) }}">#{{ r.id }}</a></td><td>{{ r.kind.replace('_',' ') }}</td><td>{{ r.trigger }}</td><td><span class="b {{ r.status }}">{{ r.status }}</span></td>
+<td class="small">{{ r.started_at|local(c.settings.timezone) }}</td><td class="small">{{ r|duration }}</td>
+<td class="small">{{ (r.progress or '')[:120] }}</td></tr>{% else %}<tr><td colspan="7" class="empty">No runs.</td></tr>{% endfor %}</table></div>
+{% endblock %}

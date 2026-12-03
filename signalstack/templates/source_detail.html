@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<h1>{{ s.name }}</h1>
+<p class="sub">{{ m.cat(s.category) }} <span class="b {{ s.status }}">{{ s.status }}</span> <span class="b {{ s.health }}">{{ s.health }}</span> · <a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.url }}</a></p>
+<div class="card kv">
+  <div>Why monitored</div><div>{{ s.reason }}</div>
+  <div>Type / query</div><div>{{ s.kind }}{% if s.query %} · “{{ s.query }}”{% endif %}</div>
+  <div>Scores</div><div>Specific {{ s.specific_score or '–' }} · Credible {{ s.credible_score or '–' }} · Recent {{ s.recent_score or '–' }} → {{ s.score }}</div>
+  <div>Origin</div><div>{{ s.origin }} · added {{ s.created_at|ago }}</div>
+  <div>Live check at discovery</div><div>{{ probe.get('items', 0) }} items, latest {{ probe.get('latest') or 'unknown' }}{% if probe.get('note') %} · {{ probe.note }}{% endif %}
+    {% if probe.get('samples') %}<div class="small muted">{{ probe.samples[:5]|join(' | ') }}</div>{% endif %}</div>
+  <div>Yield</div><div>{{ s.items_total }} items collected · {{ s.items_relevant }} judged relevant</div>
+  <div>Last error</div><div>{{ s.last_error or '—' }}</div>
+  {% if s.status_reason %}<div>Status note</div><div>{{ s.status_reason }}</div>{% endif %}
+</div>
+<h2>Check history</h2>
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>When</th><th>Run</th><th>HTTP</th><th>OK</th><th>Seen</th><th>New</th><th>Note</th></tr>
+{% for k in checks %}<tr><td class="small">{{ k.checked_at|ago }}</td><td>{% if k.run_id %}<a href="{{ url_for('ui.run_view', rid=k.run_id) }}">#{{ k.run_id }}</a>{% endif %}</td><td>{{ k.http_status or '' }}</td><td>{{ '✓' if k.ok else '✕' }}</td><td>{{ k.items_seen }}</td><td>{{ k.items_new }}</td><td class="small">{{ k.note or '' }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">Not crawled yet.</td></tr>{% endfor %}</table></div>
+<h2>Collected records ({{ recs|length }})</h2>
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>Published</th><th>Discovered</th><th>Title</th><th>Kind</th></tr>
+{% for r in recs %}<tr><td class="small">{{ (r.published_at or '')[:10] }}</td><td class="small">{{ r.discovered_at|ago }}</td><td><a href="{{ r.url if r.url.startswith('http') else '#' }}" target="_blank" rel="noopener">{{ r.title }}</a>{% if r.canonical_id %} <span class="b">duplicate of #{{ r.canonical_id }}</span>{% endif %}</td><td><span class="b">{{ r.kind }}</span></td></tr>
+{% else %}<tr><td colspan="4" class="empty">No records.</td></tr>{% endfor %}</table></div>
+{% endblock %}

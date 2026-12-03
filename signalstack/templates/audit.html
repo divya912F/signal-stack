@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="spread" style="margin-bottom:12px"><a href="{{ url_for('ui.audits', cid=c.id) }}">← Audits</a>
+{% if not a.applied %}<form method="post" action="{{ url_for('ui.audit_apply', cid=c.id, aid=a.id) }}"><button class="btn primary">Apply recommendations (remove flagged, approve new)</button></form>{% else %}<span class="b success">applied</span>{% endif %}</div>
+<div class="brief">{{ body }}</div>
+{% endblock %}

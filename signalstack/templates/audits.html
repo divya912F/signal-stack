@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<div class="spread"><div><h1>Audits & Context Changes</h1><p class="sub">Monthly Signal Stack health reports (dead URLs, duplicates, inactive or low-relevance sources, new sources) and reassessments after the business context changes.</p></div>
+<div class="row"><form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='monthly_audit') }}"><button class="btn primary" {{ 'disabled' if active }}>Run audit now</button></form>
+<form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='reassess') }}"><button class="btn" {{ 'disabled' if active }}>Reassess for changed context</button></form></div></div>
+{{ m.running(active) }}
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>Report</th><th>Summary</th><th>Created</th><th></th></tr>
+{% for a in rows %}<tr><td><a href="{{ url_for('ui.audit_view', cid=c.id, aid=a.id) }}">{{ 'Monthly health report' if a.kind=='monthly' else 'Context-change reassessment' }} #{{ a.id }}</a></td><td>{{ a.summary }}</td><td class="small">{{ a.created_at|ago }}</td><td>{% if a.applied %}<span class="b success">applied</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">No audits yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

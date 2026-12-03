@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<div class="spread"><div><h1>Monday Morning Brief</h1><p class="sub">Generated automatically every week (see Settings) or on demand. All past briefs are kept.</p></div>
+<div class="row">
+<form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='weekly') }}"><button class="btn primary" {{ 'disabled' if active }}>Generate now (crawl → analyse → brief)</button></form>
+<form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='brief') }}"><button class="btn" {{ 'disabled' if active }} title="Uses signals already collected">Brief from stored signals</button></form></div></div>
+{{ m.running(active) }}
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>Brief</th><th>Period</th><th>Created</th><th>Status</th><th>Quality</th><th>Export</th></tr>
+{% for b in rows %}{% set v = b.validation_json|jl %}
+<tr><td><a href="{{ url_for('ui.brief_view', cid=c.id, bid=b.id) }}">{{ b.title }}</a></td>
+<td class="small">{{ (b.period_start or '')[:10] }} → {{ (b.period_end or '')[:10] }}</td>
+<td class="small">{{ b.created_at|local(c.settings.timezone) }}</td><td><span class="b {{ 'success' if b.status=='delivered' else 'ok' }}">{{ b.status }}</span></td>
+<td class="small">{{ v.signals_in_period if v else '' }} signals{% if v and v.uncited_items_removed %}, {{ v.uncited_items_removed }} uncited removed{% endif %}</td>
+<td class="small"><a href="{{ url_for('ui.brief_export', cid=c.id, bid=b.id, fmt='md') }}">.md</a> · <a href="{{ url_for('ui.brief_export', cid=c.id, bid=b.id, fmt='html') }}">.html</a></td></tr>
+{% else %}<tr><td colspan="6" class="empty">No briefs yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

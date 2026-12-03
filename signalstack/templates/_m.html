@@ -1,0 +1,18 @@
+{% macro running(active) %}{% if active %}
+<div class="progress" data-run="{{ active.id }}"><b>Running: {{ active.kind.replace('_',' ') }}</b> (run #{{ active.id }}) — <span class="p">{{ active.progress or 'starting…' }}</span>
+<a class="small" style="color:#9fb3d1" href="{{ url_for('ui.run_view', rid=active.id) }}">open log</a><pre></pre></div>
+{% endif %}{% endmacro %}
+
+{% macro cat(c) %}<span class="b cat-{{ c }}">{{ c }}</span>{% endmacro %}
+
+{% macro signal(s, show_link=True) %}
+<div class="sig">
+  <div class="spread"><div class="h">{{ s.headline }}</div>
+    <div class="row">{{ cat(s.category) }}<span class="b {{ s.signal_type }}">{{ s.signal_type }}</span><span class="score" title="{{ s.score_explanation }}">{{ '%.0f'|format(s.score or 0) }}</span></div></div>
+  <div class="small muted">{% if s.competitor_name %}{{ s.competitor_name }} · {% endif %}{{ s.business_area }} · {{ (s.published_at or s.event_date or s.created_at or '')[:10] }} · {{ s.verification }}</div>
+  <div class="fact"><b>Facts:</b> {{ s.what_happened }}</div>
+  {% for e in s.evidence_json|jl %}{% if e.verified %}<div class="ev">“{{ e.quote }}”</div>{% endif %}{% endfor %}
+  <div class="analysis"><b>Analysis:</b> {{ s.interpretation }}<br><b>Consider:</b> {{ s.suggested_action }}</div>
+  <div class="small muted">relevance {{ s.relevance|int }}/5 · impact {{ s.impact|int }}/5 · urgency {{ s.urgency|int }}/5 · source credibility {{ '%.1f'|format(s.source_credibility or 0) }}/5 · evidence {{ '%.1f'|format(s.evidence_strength or 0) }}/5 · novelty {{ '%.2f'|format(s.novelty or 0) }}
+  {% if show_link and s.url %} · <a href="{{ s.url if s.url.startswith('http') else '#' }}" target="_blank" rel="noopener">source{% if s.publisher %}: {{ s.publisher }}{% endif %}</a>{% endif %}</div>
+</div>{% endmacro %}

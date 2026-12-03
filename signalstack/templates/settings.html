@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Settings</h1>
+<p class="sub">Briefing schedule, time zone, monitoring frequency and monthly source-health check for {{ c.name }}.</p>
+<form method="post" action="{{ url_for('ui.settings_save', cid=c.id) }}" class="card grid g3" style="gap:12px">
+  <div><label>Weekly brief day</label><select name="briefing_day">{% for d in ['mon','tue','wed','thu','fri','sat','sun'] %}<option {{ 'selected' if c.settings.briefing_day==d }}>{{ d }}</option>{% endfor %}</select></div>
+  <div><label>Briefing time (24h)</label><input type="text" name="briefing_time" value="{{ c.settings.briefing_time }}" pattern="\d{1,2}:\d{2}"></div>
+  <div><label>Time zone (IANA)</label><input type="text" name="timezone" value="{{ c.settings.timezone }}"></div>
+  <div><label>Monitoring crawl every N hours (0 = only before the brief)</label><input type="number" min="0" max="168" name="monitor_every_hours" value="{{ c.settings.monitor_every_hours }}"></div>
+  <div><label>Source refresh & health audit (monthly): day of month</label><input type="number" min="1" max="31" name="audit_day" value="{{ c.settings.audit_day }}"></div>
+  <div><label>Audit time</label><input type="text" name="audit_time" value="{{ c.settings.audit_time }}"></div>
+  <div><label>News country (ISO-2)</label><input type="text" name="news_country" value="{{ c.settings.news_country }}" maxlength="2"></div>
+  <div><label>First-crawl lookback (days)</label><input type="number" min="1" max="120" name="lookback_days" value="{{ c.settings.lookback_days }}"></div>
+  <div><label>Deliver brief to (e-mail, optional{% if not smtp %} — SMTP not configured{% endif %})</label><input type="email" name="email_to" value="{{ c.settings.email_to }}"></div>
+  <div><button class="btn primary">Save settings</button></div>
+</form>
+<h2>Automated processes</h2>
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>Process</th><th>Enabled</th><th>Next run</th><th>Last run</th><th></th></tr>
+{% for s in sched %}<tr><td><b>{{ {'weekly_brief':'Weekly Intelligence Brief','monthly_audit':'Monthly Signal Stack Audit','monitor':'Monitoring crawl'}[s.kind] }}</b></td>
+<td>{{ 'yes' if s.enabled else 'no' }}</td><td>{{ s.next_run_at|local(c.settings.timezone) }} <span class="small muted">{{ s.next_run_at|ago }}</span></td>
+<td class="small">{{ s.last_run_at|ago }} {{ s.last_status or '' }}</td>
+<td class="row"><form method="post" action="{{ url_for('ui.schedule_action', cid=c.id, kind=s.kind, action='toggle') }}"><button class="btn sm">{{ 'Disable' if s.enabled else 'Enable' }}</button></form>
+<form method="post" action="{{ url_for('ui.schedule_action', cid=c.id, kind=s.kind, action='soon') }}"><button class="btn sm" title="Proves the scheduler works">Trigger in 2 min</button></form></td></tr>{% endfor %}
+</table></div>
+<p class="small muted">The scheduler runs inside the app (last tick: {{ sched_heartbeat|ago }}). Missed runs (app asleep) are caught up once on wake. For free hosts that sleep, the included GitHub Actions workflow calls <code>POST /cron/tick</code>. Failed runs appear as a red banner on every page.</p>
+<h2>Profile updates</h2>
+<div class="card">Edit facts on the <a href="{{ url_for('ui.profile_page', cid=c.id) }}">Intelligence Profile</a> or answers in the <a href="{{ url_for('ui.interview_page', cid=c.id) }}">Interview</a>, then
+<form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='reassess') }}"><button class="btn">Reassess Signal Stack</button></form> to see what changes.</div>
+<h2>LLM usage (free tiers)</h2>
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>Day</th><th>Provider</th><th>Model</th><th>Calls</th><th>Failures</th></tr>
+{% for u in usage %}<tr><td>{{ u.day }}</td><td>{{ u.provider }}</td><td class="mono">{{ u.model }}</td><td>{{ u.calls }}</td><td>{{ u.failures }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No calls yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

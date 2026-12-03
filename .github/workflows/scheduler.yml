@@ -1,0 +1,18 @@
+# External heartbeat for free hosts that sleep: wakes the app hourly and asks it to run any due jobs
+# (weekly brief, monthly audit, monitoring). The app decides what is due; this only triggers the check.
+# Set repository secrets APP_URL (e.g. https://signal-stack.onrender.com) and CRON_SECRET (same as the app's).
+name: scheduler-tick
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger due jobs
+        run: |
+          curl -fsS -X POST "$APP_URL/cron/tick" -H "X-Cron-Secret: $CRON_SECRET" --max-time 120
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

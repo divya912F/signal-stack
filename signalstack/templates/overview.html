@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ c.name }} · Signal Stack{% endblock %}
+{% block body %}
+<div class="spread"><div><h1>{{ c.name }}</h1><p class="sub"><a href="{{ c.url }}" target="_blank" rel="noopener">{{ c.url }}</a> · created {{ c.created_at|ago }}</p></div>
+<form method="post" action="{{ url_for('ui.delete_company', cid=c.id) }}" onsubmit="return confirm('Delete {{ c.name }} and all its data?')"><button class="btn sm danger">Delete</button></form></div>
+{{ m.running(active) }}
+{% if c.stage in ('stack_built','monitoring') and counts.approved_external == 0 %}<div class="alert"><b>Next step: approve sources.</b> The Signal Stack has {{ counts.proposed }} proposed source(s) but none approved, so nothing can be crawled yet.
+<a class="btn sm" href="{{ url_for('ui.sources', cid=c.id) }}">Open Source Manager →</a></div>{% endif %}
+{% set order = ['created','researched','interviewed','stack_built','monitoring'] %}{% set idx = order.index(c.stage) %}
+<div class="steps">
+  <div class="step {{ 'done' if idx>=1 else 'cur' }}"><div class="n">1 · Research</div><a href="{{ url_for('ui.profile_page', cid=c.id) }}">Initial profile</a></div>
+  <div class="step {{ 'done' if idx>=2 else ('cur' if idx==1 else '') }}"><div class="n">2 · Interview</div><a href="{{ url_for('ui.interview_page', cid=c.id) }}">{{ iv.answered }} answered, {{ iv.skipped }} skipped</a></div>
+  <div class="step {{ 'done' if idx>=3 else ('cur' if idx==2 else '') }}"><div class="n">3 · Signal Stack</div><a href="{{ url_for('ui.stack', cid=c.id) }}">{{ counts.approved }} approved · {{ counts.proposed }} proposed</a></div>
+  <div class="step {{ 'done' if idx>=4 else ('cur' if idx==3 else '') }}"><div class="n">4 · Monitor & analyse</div><a href="{{ url_for('ui.feed', cid=c.id) }}">{{ counts.records }} records · {{ counts.signals }} signals</a></div>
+  <div class="step {{ 'done' if counts.briefs else ('cur' if idx==4 else '') }}"><div class="n">5 · Monday Brief</div><a href="{{ url_for('ui.briefs', cid=c.id) }}">{{ counts.briefs }} brief(s)</a></div>
+</div>
+<div class="card"><div class="row">
+  {% if idx==0 %}<form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='research') }}"><button class="btn primary" {{ 'disabled' if active }}>Run research</button></form>{% endif %}
+  {% if idx==1 %}<a class="btn primary" href="{{ url_for('ui.interview_page', cid=c.id) }}">Start / continue interview →</a>{% endif %}
+  {% if idx>=1 %}<form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='discovery') }}">
+    <input type="hidden" name="auto_approve" value="0"><button class="btn {{ 'primary' if idx==2 else '' }}" {{ 'disabled' if active }}>{{ 'Build' if idx<3 else 'Re-run discovery for' }} Signal Stack</button></form>{% endif %}
+  {% if idx>=3 %}
+    <form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='weekly') }}"><button class="btn primary" {{ 'disabled' if active }}>Run now: crawl → analyse → brief</button></form>
+    <form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='monitor') }}"><button class="btn" {{ 'disabled' if active }}>Crawl & analyse only</button></form>
+    <form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='monthly_audit') }}"><button class="btn" {{ 'disabled' if active }}>Run source audit</button></form>
+  {% endif %}
+  <form class="inline right" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='research') }}"><button class="btn sm" {{ 'disabled' if active }}>Re-research</button></form>
+</div></div>
+<div class="grid g2">
+  <div class="card"><h3 style="margin-top:0">Latest developments</h3>
+    {% for s in top %}<div style="margin:0 0 8px">{{ m.cat(s.category) }} <span class="b {{ s.signal_type }}">{{ s.signal_type }}</span> <b>{{ s.headline }}</b> <span class="small muted">score {{ '%.0f'|format(s.score) }}</span></div>
+    {% else %}<p class="empty">No signals yet.</p>{% endfor %}
+    {% if latest_brief %}<p><a class="btn" href="{{ url_for('ui.brief_view', cid=c.id, bid=latest_brief.id) }}">Open latest brief ({{ latest_brief.created_at|ago }})</a></p>{% endif %}
+  </div>
+  <div class="card"><h3 style="margin-top:0">Automation</h3>
+    <table class="t"><tr><th>Process</th><th>Next run ({{ c.settings.timezone }})</th><th>Last</th></tr>
+    {% for s in sched %}<tr><td>{{ s.kind.replace('_',' ') }} {% if not s.enabled %}<span class="b">off</span>{% endif %}</td><td>{{ s.next_run_at|local(c.settings.timezone) }} <span class="muted small">({{ s.next_run_at|ago }})</span></td><td class="small">{{ s.last_run_at|ago }} {{ s.last_status or '' }}</td></tr>{% endfor %}
+    </table>
+    <h3>Recent runs</h3>
+    <table class="t">{% for r in recent %}<tr><td><a href="{{ url_for('ui.run_view', rid=r.id) }}">#{{ r.id }}</a> {{ r.kind.replace('_',' ') }}</td><td><span class="b {{ r.status }}">{{ r.status }}</span> <span class="small muted">{{ r.trigger }}</span></td><td class="small muted">{{ r.created_at|ago }}</td></tr>{% else %}<tr><td class="empty">No runs</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ b.title }}{% endblock %}
+{% block body %}
+<div class="spread" style="margin-bottom:12px"><a href="{{ url_for('ui.briefs', cid=c.id) }}">← All briefs</a>
+<div class="row"><a class="btn" href="{{ url_for('ui.brief_export', cid=c.id, bid=b.id, fmt='md') }}">Export Markdown</a>
+<a class="btn" href="{{ url_for('ui.brief_export', cid=c.id, bid=b.id, fmt='html') }}">Export e-mail-ready HTML</a>
+<form class="inline" method="post" action="{{ url_for('ui.brief_deliver', cid=c.id, bid=b.id) }}"><button class="btn">E-mail{% if c.settings.email_to %} to {{ c.settings.email_to }}{% endif %}</button></form>
+<button class="btn" onclick="window.print()">Print / PDF</button></div></div>
+{% if acts %}<div class="card"><h3 style="margin-top:0">Action tracking</h3>
+<table class="t"><tr><th>#</th><th>Action</th><th>Owner</th><th>Evidence</th><th>Status</th></tr>
+{% for a in acts %}<tr><td>{{ loop.index }}</td><td>{{ a.action }}<div class="small muted">{{ a.reason }}</div></td><td>{{ a.owner }}</td><td class="mono">{{ (a.signal_ids|jl)|join(' ') }}</td>
+<td><form method="post" action="{{ url_for('ui.action_status', aid=a.id) }}"><select name="status" onchange="this.form.submit()" style="width:auto">{% for st in ['open','in_progress','done','dismissed'] %}<option {{ 'selected' if a.status==st }}>{{ st }}</option>{% endfor %}</select></form></td></tr>{% endfor %}
+</table></div>{% endif %}
+<div class="brief">{{ body }}</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<h1>Internal Intelligence</h1>
+<p class="sub">Upload CRM exports, customer feedback, sales-call / meeting transcripts, support conversations, internal reports or product feedback ({{ allowed }}). The system extracts recurring objections, lost-deal reasons, product requests, sales patterns and emerging risks, each backed by verbatim excerpts.</p>
+<div class="card"><form method="post" enctype="multipart/form-data" action="{{ url_for('ui.internal_upload', cid=c.id) }}" class="grid g4" style="align-items:end;gap:10px">
+  <div><label>File</label><input type="file" name="file" required></div>
+  <div><label>What is it?</label><input type="text" name="label" placeholder="e.g. HubSpot lost deals Q3"></div>
+  <div><label><input type="checkbox" name="is_sample" value="1"> Sample / illustrative data (labelled as such in briefs)</label></div>
+  <div><button class="btn primary">Upload & analyse</button></div></form></div>
+<h2>Uploads</h2>
+<div class="card" style="padding:4px 8px"><table class="t"><tr><th>File</th><th>Label</th><th>Uploaded</th><th>Status</th></tr>
+{% for u in ups %}<tr><td>{{ u.filename }} {% if u.is_sample %}<span class="b neutral">sample</span>{% endif %}</td><td>{{ u.label }}</td><td class="small">{{ u.uploaded_at|ago }}</td><td><span class="b">{{ u.status }}</span> <span class="small muted">{{ u.note or '' }}</span></td></tr>
+{% else %}<tr><td colspan="4" class="empty">No uploads yet.</td></tr>{% endfor %}</table></div>
+<h2>Internal insights</h2>
+{% for s in sigs %}{{ m.signal(s, False) }}{% else %}<p class="empty">No insights yet.</p>{% endfor %}
+{% endblock %}

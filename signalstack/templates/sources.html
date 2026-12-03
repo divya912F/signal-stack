@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<h1>Source Manager</h1>
+<p class="sub">Approve discovered sources, add or remove your own, and check health, history and duplicates. Nothing is crawled until it is approved.</p>
+{{ m.running(active) }}
+<div class="card spread">
+  <div class="tabs" style="margin:0;border:0">{% for st in ['all','proposed','approved','removed','rejected'] %}<a class="{{ 'on' if status==st }}" href="?status={{ st }}">{{ st }}</a>{% endfor %}</div>
+  <form method="post" action="{{ url_for('ui.approve_recommended', cid=c.id) }}"><button class="btn primary">Approve all recommended</button></form>
+</div>
+<div class="card" style="padding:4px 8px">
+<table class="t"><tr><th>Source</th><th>Category</th><th>Reason / evaluation</th><th>Score</th><th>Health</th><th>Status</th><th></th></tr>
+{% for s in srcs %}
+<tr>
+<td><a href="{{ url_for('ui.source_detail', cid=c.id, sid=s.id) }}">{{ s.name }}</a>
+  <div class="small muted">{{ s.kind }} · {{ s.origin }}{% if s.competitor %} · {{ s.competitor }}{% endif %}</div>
+  <div class="small"><a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.url[:70] }}{% if s.url|length>70 %}…{% endif %}</a></div>
+  {% if s.duplicate_of %}<span class="b failing">duplicate of #{{ s.duplicate_of }}</span>{% endif %}</td>
+<td>{{ m.cat(s.category) }}</td>
+<td class="small">{{ s.reason }}{% if s.status_reason %}<div class="muted">{{ s.status_reason }}</div>{% endif %}</td>
+<td class="mono">{{ '%.1f'|format(s.score or 0) }}{% if s.recommended %}<div class="b success">recommended</div>{% endif %}</td>
+<td><span class="b {{ s.health }}">{{ s.health }}</span><div class="small muted">{{ s.items_total }} items · {{ s.items_relevant }} relevant</div><div class="small muted">checked {{ s.last_checked|ago }}</div></td>
+<td><span class="b {{ s.status }}">{{ s.status }}</span></td>
+<td><form method="post" action="{{ url_for('ui.source_status', cid=c.id, sid=s.id) }}" class="row">
+  {% if s.status != 'approved' %}<button class="btn sm" name="status" value="approved">Approve</button>{% endif %}
+  {% if s.status == 'approved' %}<button class="btn sm danger" name="status" value="removed">Remove</button>{% endif %}
+  {% if s.status == 'proposed' %}<button class="btn sm danger" name="status" value="rejected">Reject</button>{% endif %}
+</form></td></tr>
+{% else %}<tr><td colspan="7" class="empty">No sources.</td></tr>{% endfor %}
+</table></div>
+
+<div class="grid g2">
+<div class="card"><h3 style="margin-top:0">Add a source</h3>
+<form method="post" action="{{ url_for('ui.add_source', cid=c.id) }}" class="grid" style="gap:8px">
+  <div><label>URL (page, RSS/Atom feed, or news-search feed)</label><input type="url" name="url" required placeholder="https://…"></div>
+  <div class="grid g2"><div><label>Category</label><select name="category"><option>customers</option><option>competitors</option><option selected>market</option></select></div>
+  <div><label>Name (optional)</label><input type="text" name="name"></div></div>
+  <div><label>Why monitor it?</label><input type="text" name="reason" placeholder="Reason for inclusion"></div>
+  <div><button class="btn">Check & add</button> <span class="small muted">It is fetched live (robots.txt respected) and scored before being added.</span></div>
+</form></div>
+<div class="card"><h3 style="margin-top:0">Competitors</h3>
+<table class="t">{% for k in comps %}<tr><td><b>{{ k.name }}</b> <span class="small muted">{{ k.domain }}</span></td><td><span class="b {{ k.status }}">{{ k.status }}</span></td>
+<td><form method="post" action="{{ url_for('ui.competitor_status', cid=c.id, kid=k.id) }}">{% if k.status=='approved' %}<button class="btn sm danger" name="status" value="removed">Remove</button>{% else %}<button class="btn sm" name="status" value="approved">{{ 'Approve' if k.status=='proposed' else 'Restore' }}</button>{% endif %}</form></td></tr>{% endfor %}</table>
+<form method="post" action="{{ url_for('ui.competitor_add', cid=c.id) }}" class="grid g2" style="gap:8px;margin-top:10px">
+  <div><label>Name</label><input type="text" name="name" required></div><div><label>Website</label><input type="url" name="url" required></div>
+  <div style="grid-column:1/-1"><label>Why it matters</label><input type="text" name="reason"></div>
+  <div><button class="btn">Add competitor</button></div></form>
+</div></div>
+{% if audits %}<div class="card"><h3 style="margin-top:0">Recent audits</h3>{% for a in audits %}<div><a href="{{ url_for('ui.audit_view', cid=c.id, aid=a.id) }}">{{ a.kind }} audit #{{ a.id }}</a> — {{ a.summary }} <span class="small muted">{{ a.created_at|ago }}</span>{% if a.applied %} <span class="b success">applied</span>{% endif %}</div>{% endfor %}</div>{% endif %}
+{% endblock %}

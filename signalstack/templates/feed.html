@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<h1>Intelligence Feed</h1>
+<p class="sub">Analysed developments. <b>Facts</b> come from the source (quotes are machine-checked against stored text); <b>Analysis</b> is the system's interpretation. Hover the score for its breakdown.</p>
+<form class="card grid g4" style="gap:8px;align-items:end">
+  <div><label>Category</label><select name="category"><option value="">All</option>{% for x in ['customers','competitors','market','internal'] %}<option {{ 'selected' if a.category==x }}>{{ x }}</option>{% endfor %}</select></div>
+  <div><label>Competitor</label><select name="competitor"><option value="">All</option>{% for k in comps %}<option value="{{ k.id }}" {{ 'selected' if a.competitor==k.id|string }}>{{ k.name }}</option>{% endfor %}</select></div>
+  <div><label>Type</label><select name="type"><option value="">All</option>{% for x in ['opportunity','threat','neutral'] %}<option {{ 'selected' if a.type==x }}>{{ x }}</option>{% endfor %}</select></div>
+  <div><label>Verification</label><select name="verification"><option value="">All</option>{% for x,l in [('verified','verified — primary/official'),('reported','reported by media'),('customer','customer-reported'),('internal','internal data'),('unverified','unverified')] %}<option value="{{ x }}" {{ 'selected' if a.verification==x }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label>Min relevance</label><select name="min_relevance"><option value="">Any</option>{% for i in [2,3,4,5] %}<option {{ 'selected' if a.min_relevance==i|string }}>{{ i }}</option>{% endfor %}</select></div>
+  <div><label>Min impact</label><select name="min_impact"><option value="">Any</option>{% for i in [2,3,4,5] %}<option {{ 'selected' if a.min_impact==i|string }}>{{ i }}</option>{% endfor %}</select></div>
+  <div class="grid g2" style="gap:6px"><div><label>From</label><input type="date" name="since" value="{{ a.since }}"></div><div><label>To</label><input type="date" name="until" value="{{ a.until }}"></div></div>
+  <div class="row"><select name="sort" style="width:auto"><option value="date">Newest first</option><option value="score" {{ 'selected' if a.sort=='score' }}>Highest score</option></select><button class="btn primary">Filter</button><a class="btn" href="?">Reset</a></div>
+</form>
+<p class="small muted">{{ sigs|length }} development(s)</p>
+{% for s in sigs %}{{ m.signal(s) }}{% else %}<p class="empty">No developments match. Run a crawl from the Overview page.</p>{% endfor %}
+{% endblock %}

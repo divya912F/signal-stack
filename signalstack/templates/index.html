@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Signal Stack</h1>
+<p class="sub">Enter a company to research it, interview the founder, build a justified Signal Stack, monitor it and generate the Monday Morning Brief.</p>
+<div class="card">
+  <h3 style="margin-top:0">Company setup</h3>
+  <form method="post" action="{{ url_for('ui.create_company') }}" class="grid g3" style="align-items:end">
+    <div><label>Company name</label><input type="text" name="name" placeholder="MeetUniversity" required></div>
+    <div><label>Website</label><input type="url" name="url" placeholder="https://www.meetuniversity.com" required></div>
+    <div><button class="btn primary">Research company →</button></div>
+  </form>
+</div>
+<h2>Companies</h2>
+{% if not companies %}<p class="empty">No companies yet.</p>{% endif %}
+<div class="grid g3">
+{% for co in companies %}
+  <div class="card">
+    <div class="spread"><a href="{{ url_for('ui.overview', cid=co.id) }}"><b>{{ co.name }}</b></a><span class="b">{{ co.stage.replace('_',' ') }}</span></div>
+    <div class="small muted">{{ co.url }}</div>
+    <div class="row small" style="margin-top:8px">
+      <span>{{ co.counts.approved }} sources</span>·<span>{{ co.counts.competitors }} competitors</span>·<span>{{ co.counts.records }} records</span>·<span>{{ co.counts.signals }} signals</span>·<span>{{ co.counts.briefs }} briefs</span>
+    </div>
+    {% if co.active %}<div class="small" style="margin-top:6px"><span class="b running">running {{ co.active.kind }}</span></div>{% endif %}
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

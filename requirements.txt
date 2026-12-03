@@ -1,0 +1,19 @@
+flask>=3.0
+requests>=2.31
+beautifulsoup4>=4.12
+lxml>=5.0
+python-dateutil>=2.8
+pydantic>=2.6
+pandas>=2.1
+openpyxl>=3.1
+pypdf>=4.0
+markdown>=3.5
+python-dotenv>=1.0
+tzdata>=2024.1
+# optional but recommended
+ddgs>=9.0            # open-source metasearch for discovery (no key)
+trafilatura>=1.8     # better article text extraction
+gunicorn>=22.0       # production server (Linux/macOS)
+# playwright>=1.45   # optional: read JavaScript-rendered sites (then: playwright install chromium)
+# tests
+pytest>=8.0

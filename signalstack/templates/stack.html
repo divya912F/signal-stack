@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block body %}
+<div class="spread"><div><h1>Signal Stack</h1><p class="sub">Approved intelligence sources for {{ c.name }}, by category, each with the reason it is monitored and its live-check scores (Specific · Credible · Recent, 1–5).</p></div>
+<div class="row"><a class="btn" href="{{ url_for('ui.sources', cid=c.id) }}">Source Manager ({{ counts.proposed }} awaiting approval)</a>
+<form class="inline" method="post" action="{{ url_for('ui.run_kind', cid=c.id, kind='reassess') }}"><button class="btn" {{ 'disabled' if active }} title="Use after changing the business context">Reassess for changed context</button></form></div></div>
+{{ m.running(active) }}
+<div class="grid g4">
+{% for cat, label in [('customers','Customers'),('competitors','Competitors'),('market','Market'),('internal','Internal')] %}
+  <div class="card"><div class="stat">{{ by_cat[cat]|length }}</div><div class="stat-l">{{ label }} sources</div></div>
+{% endfor %}
+</div>
+
+<h2>Competitors & substitutes ({{ comps|length }})</h2>
+{% if not comps %}<p class="empty">No competitors yet — build the Signal Stack.</p>{% endif %}
+<div class="grid g2">
+{% for k in comps %}
+<div class="card">
+  <div class="spread"><div><b>{{ k.name }}</b> <a class="small" href="{{ k.url }}" target="_blank" rel="noopener">{{ k.domain }}</a></div>
+  <div class="row"><span class="b">{{ k.kind }}</span><span class="b" title="overlap with {{ c.name }}">overlap {{ k.overlap }}/5</span></div></div>
+  <div class="small muted">{{ k.description }}</div>
+  {% if k.positioning %}<div class="small" style="margin-top:4px"><b>Positioning (from their homepage):</b> {{ k.positioning }}</div>{% endif %}
+  <div style="margin-top:6px"><b class="small">Why it matters:</b> {{ k.reason }}</div>
+  <div class="small muted" style="margin-top:4px">Found via: {{ k.origin.replace('_',' ') }}{% if k.evidence_url %} (<a href="{{ k.evidence_url }}" target="_blank" rel="noopener">evidence</a>){% endif %} · Monitored through {{ k.sources|length }} source(s)</div>
+  {% if k.signals %}<div class="small" style="margin-top:6px">{% for s in k.signals %}<div>• <span class="b {{ s.signal_type }}">{{ s.signal_type }}</span> {{ s.headline }}</div>{% endfor %}</div>{% endif %}
+</div>
+{% endfor %}
+</div>
+
+{% for cat, label in [('customers','Customer intelligence'),('competitors','Competitor intelligence'),('market','Market intelligence'),('internal','Internal intelligence')] %}
+<h2>{{ label }}</h2>
+<div class="card" style="padding:4px 8px">
+<table class="t"><tr><th>Source</th><th>Why it is monitored</th><th>S · C · R</th><th>Health</th><th>Last new item</th></tr>
+{% for s in by_cat[cat] %}
+<tr><td><a href="{{ url_for('ui.source_detail', cid=c.id, sid=s.id) }}">{{ s.name }}</a><div class="small muted">{{ s.kind }}{% if s.query %} · “{{ s.query }}”{% endif %}</div></td>
+<td>{{ s.reason }}</td><td class="mono">{{ s.specific_score|int if s.specific_score else '–' }} · {{ s.credible_score|int if s.credible_score else '–' }} · {{ s.recent_score|int if s.recent_score else '–' }}</td>
+<td><span class="b {{ s.health }}">{{ s.health }}</span></td><td class="small">{{ s.last_new_item_at|ago }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No approved {{ cat }} sources{% if cat=='internal' %} — <a href="{{ url_for('ui.internal_page', cid=c.id) }}">upload internal data</a>{% endif %}.</td></tr>{% endfor %}
+</table></div>
+{% endfor %}
+{% endblock %}

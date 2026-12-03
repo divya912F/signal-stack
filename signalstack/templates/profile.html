@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Company Intelligence Profile</h1>
+<p class="sub">Every fact shows its provenance: <span class="b verified">verified</span> = stated in a public source (quote checked), <span class="b assumed">assumed</span> = inferred, <span class="b founder">founder</span> = from the interview or edited here. Editing a fact marks it founder-provided.</p>
+{% if c.settings.research_gaps %}<div class="card"><b>Research gaps the interview should close:</b><ul>{% for g in c.settings.research_gaps %}<li>{{ g }}</li>{% endfor %}</ul></div>{% endif %}
+{% for field, label in PROFILE_FIELDS.items() %}
+<div class="card" id="{{ field }}">
+  <div class="spread"><b>{{ label }}</b><span class="small muted mono">{{ field }}</span></div>
+  {% for f in grouped[field] %}
+  <form method="post" action="{{ url_for('ui.profile_fact', cid=c.id) }}" class="row" style="margin-top:6px">
+    <input type="hidden" name="fact_id" value="{{ f.id }}"><input type="hidden" name="field" value="{{ field }}">
+    <span class="b {{ f.status }}">{{ f.status }}</span>
+    <input type="text" name="value" value="{{ f.value }}" style="flex:1;min-width:260px">
+    <button class="btn sm">Save</button><button class="btn sm danger" name="action" value="delete">✕</button>
+    {% if f.source_url %}<a class="small" href="{{ f.source_url }}" target="_blank" rel="noopener" title="{{ f.evidence }}">source</a>{% elif f.evidence and f.evidence.startswith('interview:') %}<span class="small muted">interview</span>{% endif %}
+  </form>
+  {% else %}<div class="empty small">Nothing known yet.</div>{% endfor %}
+  <form method="post" action="{{ url_for('ui.profile_fact', cid=c.id) }}" class="row" style="margin-top:8px">
+    <input type="hidden" name="field" value="{{ field }}"><input type="text" name="value" placeholder="Add a fact…" style="flex:1"><button class="btn sm">Add</button>
+  </form>
+</div>
+{% endfor %}
+<details class="card"><summary>Research documents ({{ docs|length }})</summary>
+<table class="t">{% for d in docs %}<tr><td><span class="b">{{ d.kind }}</span></td><td>{{ d.title }}</td><td><a href="{{ d.url }}" target="_blank" rel="noopener" class="small">{{ d.url[:80] }}</a></td></tr>{% endfor %}</table></details>
+{% endblock %}

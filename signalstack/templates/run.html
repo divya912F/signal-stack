@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+{% if c %}<a href="{{ url_for('ui.runs_page', cid=c.id) }}">← Run history</a>{% endif %}
+<h1>Run #{{ r.id }} — {{ r.kind.replace('_',' ') }}</h1>
+<p class="sub"><span class="b {{ r.status }}">{{ r.status }}</span> · {{ r.trigger }} · started {{ r.started_at|ago }}{% if r.finished_at %} · finished {{ r.finished_at|ago }}{% endif %}</p>
+{% if r.status in ('queued','running') %}<div class="progress" data-run="{{ r.id }}"><span class="p">{{ r.progress }}</span><pre></pre></div>{% endif %}
+{% if stats %}<div class="card kv">{% for k, v in stats.items() %}<div>{{ k.replace('_',' ') }}</div><div>{% if k=='brief_id' and c %}<a href="{{ url_for('ui.brief_view', cid=c.id, bid=v) }}">open brief #{{ v }}</a>{% elif k=='audit_id' and c %}<a href="{{ url_for('ui.audit_view', cid=c.id, aid=v) }}">open report #{{ v }}</a>{% else %}{{ v }}{% endif %}</div>{% endfor %}</div>{% endif %}
+<div class="card"><h3 style="margin-top:0">Log</h3><pre class="mono" style="white-space:pre-wrap">{{ r.log }}</pre></div>
+{% if r.error %}<div class="card"><h3 style="margin-top:0">Error</h3><pre class="mono" style="white-space:pre-wrap">{{ r.error }}</pre>
+{% if not r.acknowledged %}<form method="post" action="{{ url_for('ui.run_ack', rid=r.id) }}"><button class="btn sm">Mark as seen</button></form>{% endif %}</div>{% endif %}
+{% endblock %}

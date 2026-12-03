@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Signal Stack{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><div class="layout">
+<aside class="side">
+  <a href="{{ url_for('ui.index') }}" class="logo" style="text-decoration:none"><span>S</span>Signal Stack</a>
+  <a class="nav {% if request.endpoint=='ui.index' %}on{% endif %}" href="{{ url_for('ui.index') }}">All companies</a>
+  {% if c %}
+  <div class="co" title="{{ c.name }}">{{ c.name }}</div><div class="stage">{{ c.stage.replace('_',' ') }}</div>
+  {% set nav = [('ui.overview','Overview'),('ui.profile_page','Intelligence Profile'),('ui.interview_page','AI Interview'),
+     ('ui.stack','Signal Stack'),('ui.sources','Source Manager'),('ui.feed','Intelligence Feed'),('ui.records','Collected Records'),
+     ('ui.briefs','Monday Brief'),('ui.internal_page','Internal Data'),('ui.audits','Audits & Changes'),('ui.runs_page','Run History'),('ui.settings_page','Settings')] %}
+  {% for ep, label in nav %}<a class="nav {% if request.endpoint==ep %}on{% endif %}" href="{{ url_for(ep, cid=c.id) }}">{{ label }}</a>{% endfor %}
+  {% endif %}
+  <div class="foot">
+    Version {{ app_version }}<br>
+    LLM: {{ llm_providers|join(', ') or 'not configured' }}<br>
+    Web search: {{ search_providers|join(', ') or 'none' }}<br>
+    Reddit API: {{ 'on' if reddit_enabled else 'off' }}<br>
+    Scheduler: {% if sched_heartbeat %}tick {{ sched_heartbeat|ago }}{% else %}not running{% endif %}
+  </div>
+</aside>
+<main>
+  {% if not llm_providers %}<div class="alert"><b>No LLM provider configured.</b> Add a free <code>GEMINI_API_KEY</code> or <code>GROQ_API_KEY</code> to <code>.env</code> (or run Ollama) and restart. See README.</div>{% endif %}
+  {% for r in failed_runs %}
+  <div class="alert spread"><div><b>Failed {{ r.trigger }} run:</b> {{ r.kind }} for {{ r.company or '—' }} ({{ r.finished_at|ago }}) — {{ (r.progress or '')[:160] }} <a href="{{ url_for('ui.run_view', rid=r.id) }}">details</a></div>
+  <form class="inline" method="post" action="{{ url_for('ui.run_ack', rid=r.id) }}"><button class="btn sm">Dismiss</button></form></div>
+  {% endfor %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
+  {% block body %}{% endblock %}
+</main></div>
+<script>
+// live progress for active runs
+document.querySelectorAll('[data-run]').forEach(el => {
+  const id = el.dataset.run, p = el.querySelector('.p'), log = el.querySelector('pre');
+  const tick = () => fetch(`/runs/${id}.json`).then(r => r.json()).then(r => {
+    if (p) p.textContent = r.progress || r.status; if (log) { log.textContent = r.log; log.scrollTop = log.scrollHeight; }
+    if (['success','partial','failed'].includes(r.status)) setTimeout(() => location.reload(), 800); else setTimeout(tick, 2000);
+  }).catch(() => setTimeout(tick, 4000));
+  tick();
+});
+</script>
+</body></html>
