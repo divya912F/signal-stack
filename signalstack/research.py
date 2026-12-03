@@ -178,5 +178,5 @@ Documents:
     profile.update_settings(company_id, settings_update)
     profile.set_stage(company_id, "researched")
     run.log(f"Profile: {verified} verified facts, {assumed} assumptions ({downgraded} claims downgraded because the quote "
-            f"could not be found in the source)")
+            f"failed verification)")
     return {"verified_facts": verified, "assumed_facts": assumed, "downgraded": downgraded, "documents": len(docs)}

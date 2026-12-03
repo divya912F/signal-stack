@@ -28,6 +28,8 @@ def test_research_marks_verified_and_downgrades_bad_quotes(env):
     assert facts["company_summary"]["status"] == "verified" and facts["company_summary"]["source_url"]
     assert facts["geographies"]["status"] == "assumed", "a quote not present in the source must be downgraded"
     assert res["downgraded"] == 1
+    log = db.q1("SELECT log FROM runs WHERE id=?", [run.id])["log"]
+    assert "1 claims downgraded because the quote failed verification" in log
     # robots.txt disallows /private on acme.example → never fetched
     assert not any("/private" in h for h in env["web"].hits)
     assert profile.get_company(cid)["settings"]["app_ids"] == ["123456789"]
