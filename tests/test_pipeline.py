@@ -84,7 +84,8 @@ def test_empty_news_feeds_use_existing_web_search_news_results(env, monkeypatch)
     log = db.q1("SELECT log FROM runs WHERE id=?", [run.id])["log"]
     assert res["status"] in ("success", "partial")
     assert "News feeds returned no usable articles" in log
-    assert "results from the web-search news query are included" in log
+    assert "using 4 results from the fake news query" in log
+    assert "WARNING: News feeds returned" not in log
     assert db.q1("SELECT COUNT(*) n FROM research_docs WHERE company_id=? AND kind='search'", [cid])["n"] > 0
 
 

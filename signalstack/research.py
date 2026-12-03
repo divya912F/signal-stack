@@ -128,7 +128,9 @@ def run_research(company_id: int, run: Run) -> dict:
     else:
         feed_error = f"News feeds returned no usable articles ({'; '.join(news_errors)})"
         if news_search_results:
-            run.warn(f"{feed_error}; {len(news_search_results)} results from the web-search news query are included")
+            engines = ", ".join(sorted({r.engine for r in news_search_results if r.engine}))
+            run.log(f"{feed_error}; using {len(news_search_results)} results from the "
+                    f"{engines or 'web-search'} news query")
         else:
             run.warn(feed_error)
 
