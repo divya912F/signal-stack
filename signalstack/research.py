@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from . import db, extract, fetch, llm, profile, search
 from .runs import Run
-from .textutil import quote_in_text
+from .textutil import norm, quote_in_text
 
 PAGE_HINTS = {
     "about": 5, "company": 3, "who-we-are": 5, "service": 5, "product": 5, "solution": 4, "pricing": 5, "plan": 3,
@@ -31,6 +31,11 @@ class ProfileOut(BaseModel):
     facts: list[Fact]
     news_country_code: str = Field(default="US", description="ISO-2 country most relevant for news monitoring")
     research_gaps: list[str] = Field(default_factory=list, description="important things the public material does not say")
+
+
+def _profile_quote_supported(quote: str | None, text: str) -> bool:
+    word_count = len(norm(quote).split())
+    return 5 <= word_count <= 20 and quote_in_text(quote, text)
 
 
 def _score_link(link: dict, domain: str) -> int:
@@ -99,15 +104,23 @@ def run_research(company_id: int, run: Run) -> dict:
     else:
         run.warn("No web-search provider configured (install ddgs or set SEARXNG_URL); external research limited to news feeds")
 
-    provider, feed_url = search.news_feed(f'"{c["name"]}"', c["settings"].get("news_country", "US"), 365)
-    nr = fetch.fetch(feed_url, kind=search.fetch_kind_for(feed_url))
-    if nr.ok:
+    news_errors = []
+    for provider, feed_url in search.news_feed_candidates(
+            f'"{c["name"]}"', c["settings"].get("news_country", "US"), 365):
+        nr = fetch.fetch(feed_url, kind=search.fetch_kind_for(feed_url))
+        if not nr.ok:
+            news_errors.append(f"{provider}: {nr.error}")
+            continue
         items = extract.parse_feed(nr.text)[:10]
+        if not items:
+            news_errors.append(f"{provider}: no items")
+            continue
         for it in items:
             add_doc("news", it.url, it.title, it.summary)
         run.log(f"News search ({provider}): {len(items)} items")
+        break
     else:
-        run.warn(f"News search ({provider}) unavailable: {nr.error}")
+        run.warn(f"News search unavailable from all providers ({'; '.join(news_errors)})")
 
     if not docs:
         raise RuntimeError("No research material could be collected (website and public sources unreachable).")
@@ -150,7 +163,7 @@ Documents:
         status, src, ev = f.status, None, None
         if status == "verified":
             d = by_id.get((f.doc_id or "").strip("[] "))
-            if d and quote_in_text(f.quote, d["title"] + "\n" + d["text"]):
+            if d and _profile_quote_supported(f.quote, d["title"] + "\n" + d["text"]):
                 src, ev = d["url"], f.quote
                 verified += 1
             else:

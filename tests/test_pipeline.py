@@ -2,7 +2,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 
-from signalstack import audit, db, discovery, interview, pipeline, profile, runs, scheduler
+from signalstack import audit, db, discovery, fetch, interview, pipeline, profile, research, runs, scheduler
 
 
 def _setup_company(answer_all=True):
@@ -31,6 +31,35 @@ def test_research_marks_verified_and_downgrades_bad_quotes(env):
     # robots.txt disallows /private on acme.example → never fetched
     assert not any("/private" in h for h in env["web"].hits)
     assert profile.get_company(cid)["settings"]["app_ids"] == ["123456789"]
+
+
+def test_profile_verification_requires_a_five_to_twenty_word_quote():
+    source = "Acme helps Indian students get admitted to UK and Canadian universities."
+    assert not research._profile_quote_supported("Acme helps students", source)
+    assert research._profile_quote_supported("Acme helps Indian students get admitted", source)
+    assert not research._profile_quote_supported(
+        "Acme helps Indian students get admitted to UK and Canadian universities with free counselling services",
+        source,
+    )
+
+
+def test_news_search_falls_back_when_preferred_provider_fails(env, monkeypatch):
+    monkeypatch.setenv("NEWS_PROVIDER", "gdelt")
+    monkeypatch.setattr(fetch, "_RETRY_WAIT", 0)
+    transport = env["web"].transport
+
+    def rate_limit_gdelt(url, headers, timeout):
+        if url.startswith("https://api.gdeltproject.org/"):
+            return 429, url, "text/plain", "rate limited"
+        return transport(url, headers, timeout)
+
+    fetch.set_transport(rate_limit_gdelt)
+    cid = profile.create_company("Acme", "https://acme.example")
+    run, res = pipeline.start("research", cid, background=False)
+    log = db.q1("SELECT log FROM runs WHERE id=?", [run.id])["log"]
+    assert res["status"] in ("success", "partial")
+    assert "News search (google):" in log
+    assert any(url.startswith("https://news.google.com/rss/search") for url in env["web"].hits)
 
 
 def test_interview_is_one_at_a_time_and_editable(env):

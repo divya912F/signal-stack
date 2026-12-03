@@ -37,7 +37,8 @@ Ollama) without code changes.
   headless Chromium under the same robots.txt and politeness rules. Rendering is never used to get past a block or a
   login. When the homepage exposes few links, the site's sitemap (from robots.txt `Sitemap:` or `/sitemap.xml`)
   supplies candidate pages, and section pages are preferred over individual blog posts. **The code checks every quote** against the
-  stored text (`textutil.quote_in_text`: an exact match after normalisation, or a ≥85% word and window similarity).
+  stored text: a 5–20-word quote must match after normalisation, or meet the quote check's ≥85% word and window
+  similarity threshold.
   Claims that fail are downgraded to *assumed*, and the run log reports how many were downgraded. The model also
   lists *research gaps* for the interview to close.
 * **Interview** (`interview.py`): there are 10 core topics: revenue lines, best customers, problems, why-us,

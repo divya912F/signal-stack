@@ -141,11 +141,22 @@ def news_provider() -> str:
 def news_feed(query: str, country: str = "US", days: int = 30) -> tuple[str, str]:
     """Return (provider, feed_url) for a news search query."""
     p = news_provider()
-    if p == "google":
-        return p, _google_news(query, country, days)
-    if p == "bing":
-        return p, _bing_news(query)
-    return p, _gdelt(query, days)
+    return p, _news_feed_url(p, query, country, days)
+
+
+def news_feed_candidates(query: str, country: str = "US", days: int = 30) -> list[tuple[str, str]]:
+    """Return feeds in preferred-provider order, followed by available alternatives."""
+    preferred = news_provider()
+    providers = [preferred] + [p for p in ("google", "bing", "gdelt") if p != preferred]
+    return [(p, _news_feed_url(p, query, country, days)) for p in providers]
+
+
+def _news_feed_url(provider: str, query: str, country: str, days: int) -> str:
+    if provider == "google":
+        return _google_news(query, country, days)
+    if provider == "bing":
+        return _bing_news(query)
+    return _gdelt(query, days)
 
 
 def fetch_kind_for(url: str) -> str:
