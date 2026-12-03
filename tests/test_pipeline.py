@@ -2,7 +2,7 @@
 import json
 from datetime import datetime, timedelta, timezone
 
-from signalstack import audit, db, discovery, fetch, interview, pipeline, profile, research, runs, scheduler
+from signalstack import audit, db, discovery, fetch, interview, pipeline, profile, research, runs, scheduler, search
 
 
 def _setup_company(answer_all=True):
@@ -82,11 +82,33 @@ def test_empty_news_feeds_use_existing_web_search_news_results(env, monkeypatch)
     cid = profile.create_company("Acme", "https://acme.example")
     run, res = pipeline.start("research", cid, background=False)
     log = db.q1("SELECT log FROM runs WHERE id=?", [run.id])["log"]
-    assert res["status"] in ("success", "partial")
+    assert res["status"] == "success"
     assert "News feeds returned no usable articles" in log
     assert "using 4 results from the fake news query" in log
     assert "WARNING: News feeds returned" not in log
     assert db.q1("SELECT COUNT(*) n FROM research_docs WHERE company_id=? AND kind='search'", [cid])["n"] > 0
+
+
+def test_missing_optional_news_does_not_make_research_partial(env, monkeypatch):
+    monkeypatch.setenv("NEWS_PROVIDER", "gdelt")
+    transport = env["web"].transport
+    web_search = search.web_search
+
+    def no_news_feed_or_search(url, headers, timeout):
+        if url.startswith("https://api.gdeltproject.org/") or url.startswith("https://www.bing.com/news/"):
+            return 200, url, "application/rss+xml", "<rss><channel></channel></rss>"
+        if url == "https://news.google.com/robots.txt":
+            return 200, url, "text/plain", "User-agent: *\nDisallow: /rss/search\n"
+        return transport(url, headers, timeout)
+
+    monkeypatch.setattr(fetch, "_transport", no_news_feed_or_search)
+    monkeypatch.setattr(search, "web_search", lambda query, n: [] if query.endswith(" news") else web_search(query, n))
+    cid = profile.create_company("Acme", "https://acme.example")
+    run, res = pipeline.start("research", cid, background=False)
+    log = db.q1("SELECT log FROM runs WHERE id=?", [run.id])["log"]
+    assert res["status"] == "success"
+    assert "News feeds returned no usable articles" in log
+    assert "WARNING: News feeds returned" not in log
 
 
 def test_interview_is_one_at_a_time_and_editable(env):

@@ -132,7 +132,7 @@ def run_research(company_id: int, run: Run) -> dict:
             run.log(f"{feed_error}; using {len(news_search_results)} results from the "
                     f"{engines or 'web-search'} news query")
         else:
-            run.warn(feed_error)
+            run.log(feed_error)
 
     if not docs:
         raise RuntimeError("No research material could be collected (website and public sources unreachable).")
