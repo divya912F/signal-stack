@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from . import db, extract, fetch, llm, profile, search
 from .runs import Run
-from .textutil import norm, quote_in_text
+from .textutil import norm
 
 PAGE_HINTS = {
     "about": 5, "company": 3, "who-we-are": 5, "service": 5, "product": 5, "solution": 4, "pricing": 5, "plan": 3,
@@ -34,8 +34,9 @@ class ProfileOut(BaseModel):
 
 
 def _profile_quote_supported(quote: str | None, text: str) -> bool:
-    word_count = len(norm(quote).split())
-    return 5 <= word_count <= 20 and quote_in_text(quote, text)
+    normalized_quote = norm(quote)
+    word_count = len(normalized_quote.split())
+    return 5 <= word_count <= 20 and normalized_quote in norm(text)
 
 
 def _score_link(link: dict, domain: str) -> int:
@@ -93,11 +94,16 @@ def run_research(company_id: int, run: Run) -> dict:
     else:
         run.warn(f"Could not fetch the company website ({home.error or home.status}); continuing with public sources")
 
-    queries = [f'"{c["name"]}"', f'"{c["name"]}" reviews', f'"{c["name"]}" news', f'{c["name"]} {c["domain"]}']
+    news_query = f'"{c["name"]}" news'
+    queries = [f'"{c["name"]}"', f'"{c["name"]}" reviews', news_query, f'{c["name"]} {c["domain"]}']
     providers = search.web_search_providers()
+    news_search_results = []
     if providers:
         for qy in queries:
-            for r in search.web_search(qy, 6):
+            results = search.web_search(qy, 6)
+            if qy == news_query:
+                news_search_results = [r for r in results if r.url and fetch.domain_of(r.url) != c["domain"]]
+            for r in results:
                 if r.url and fetch.domain_of(r.url) != c["domain"]:
                     add_doc("search", r.url, r.title, r.snippet)
         run.log(f"Web search via {', '.join(providers)}: {sum(1 for d in docs if d['kind']=='search')} external results")
@@ -120,7 +126,11 @@ def run_research(company_id: int, run: Run) -> dict:
         run.log(f"News search ({provider}): {len(items)} items")
         break
     else:
-        run.warn(f"News search unavailable from all providers ({'; '.join(news_errors)})")
+        feed_error = f"News feeds returned no usable articles ({'; '.join(news_errors)})"
+        if news_search_results:
+            run.warn(f"{feed_error}; {len(news_search_results)} results from the web-search news query are included")
+        else:
+            run.warn(feed_error)
 
     if not docs:
         raise RuntimeError("No research material could be collected (website and public sources unreachable).")

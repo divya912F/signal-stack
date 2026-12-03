@@ -40,6 +40,9 @@ def test_profile_verification_requires_a_five_to_twenty_word_quote():
     assert not research._profile_quote_supported("Acme helps students", source)
     assert research._profile_quote_supported("Acme helps Indian students get admitted", source)
     assert not research._profile_quote_supported(
+        "Acme helps Indian students get admission to UK and Canadian universities", source
+    )
+    assert not research._profile_quote_supported(
         "Acme helps Indian students get admitted to UK and Canadian universities with free counselling services",
         source,
     )
@@ -62,6 +65,27 @@ def test_news_search_falls_back_when_preferred_provider_fails(env, monkeypatch):
     assert res["status"] in ("success", "partial")
     assert "News search (google):" in log
     assert any(url.startswith("https://news.google.com/rss/search") for url in env["web"].hits)
+
+
+def test_empty_news_feeds_use_existing_web_search_news_results(env, monkeypatch):
+    monkeypatch.setenv("NEWS_PROVIDER", "gdelt")
+    transport = env["web"].transport
+
+    def empty_news_feeds(url, headers, timeout):
+        if url.startswith("https://api.gdeltproject.org/") or url.startswith("https://www.bing.com/news/"):
+            return 200, url, "application/rss+xml", "<rss><channel></channel></rss>"
+        if url == "https://news.google.com/robots.txt":
+            return 200, url, "text/plain", "User-agent: *\nDisallow: /rss/search\n"
+        return transport(url, headers, timeout)
+
+    fetch.set_transport(empty_news_feeds)
+    cid = profile.create_company("Acme", "https://acme.example")
+    run, res = pipeline.start("research", cid, background=False)
+    log = db.q1("SELECT log FROM runs WHERE id=?", [run.id])["log"]
+    assert res["status"] in ("success", "partial")
+    assert "News feeds returned no usable articles" in log
+    assert "results from the web-search news query are included" in log
+    assert db.q1("SELECT COUNT(*) n FROM research_docs WHERE company_id=? AND kind='search'", [cid])["n"] > 0
 
 
 def test_interview_is_one_at_a_time_and_editable(env):
